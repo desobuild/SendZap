@@ -1,6 +1,6 @@
 # SendZap
 
-[![Flutter CI](https://github.com/HybridTheoryLabs/sendzap/actions/workflows/ci.yml/badge.svg)](https://github.com/HybridTheoryLabs/sendzap/actions/workflows/ci.yml)
+[![Flutter CI](https://github.com/desobuild/SendZap/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/desobuild/SendZap/actions/workflows/ci.yml)
 [![Google Play](https://img.shields.io/badge/Google_Play-SendZap-414141?logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=com.hybridtheorylabs.sendzap)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
@@ -26,12 +26,12 @@ SendZap turns your device into a local HTTP file host so any device on the same 
 
 ```mermaid
 flowchart LR
-    Host["SendZap Host App (Flutter)"] -->|"1. Resolve LAN/Hotspot IP"| Net["NetworkInterface + Foreground Service"]
-    Host -->|"2. Bind :8888 (dual-stack)"| Shelf["Embedded Shelf + shelf_router"]
-    Host -->|"3. Display QR URL + 4-digit PIN"| Receiver["Browser Receiver (assets/index.html)"]
+    Host["Host App (Flutter)"] -->|"1. Resolve IP"| Net["LAN / Hotspot Service"]
+    Host -->|"2. Bind :8888"| Shelf["Shelf HTTP Server"]
+    Host -->|"3. QR + PIN"| Receiver["Browser Receiver"]
     Receiver -->|"POST /api/verify"| Shelf
-    Receiver -->|"GET /api/files (JSON)"| Shelf
-    Receiver -->|"GET /download/:id (Stream)"| Shelf
+    Receiver -->|"GET /api/files"| Shelf
+    Receiver -->|"GET /download/:id"| Shelf
 ```
 
 ### 1. Embedded Dart `shelf` HTTP Server
@@ -66,25 +66,25 @@ Place mobile host and web receiver screenshots in [`docs/screenshots/`](docs/scr
 
 | Host App (Idle / Ready) | Host App (Active QR & PIN) |
 | :---: | :---: |
-| ![Host Ready](docs/screenshots/host-idle.png) | ![Host Active QR](docs/screenshots/host-active-qr.png) |
+| _Pending screenshot: docs/screenshots/host-idle.png_ | _Pending screenshot: docs/screenshots/host-active-qr.png_ |
 
 | Web Receiver (PIN Gate) | Web Receiver (Batch Download) |
 | :---: | :---: |
-| ![Web Receiver PIN](docs/screenshots/web-receiver-pin.png) | ![Web Receiver Files](docs/screenshots/web-receiver-files.png) |
+| _Pending screenshot: docs/screenshots/web-receiver-pin.png_ | _Pending screenshot: docs/screenshots/web-receiver-files.png_ |
 
 ---
 
 ## Local Setup & Running Tests
 
 ### Prerequisites
-- Flutter SDK (`stable` channel, Dart `^3.12.2`)
+- Flutter SDK `3.47.4` (`stable` channel, Dart `^3.12.2`)
 - Android Studio / Xcode (optional, for mobile device builds)
 
 ### Setup & Run
 ```bash
 # Clone the repository
-git clone https://github.com/HybridTheoryLabs/sendzap.git
-cd sendzap
+git clone https://github.com/desobuild/SendZap.git
+cd SendZap
 
 # Install dependencies
 flutter pub get
