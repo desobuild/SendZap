@@ -1,0 +1,42 @@
+name: sendzap
+description: "SendZap: Fast, offline, peer-to-peer local file transfer utility built with Flutter and Shelf."
+publish_to: 'none'
+version: 1.0.1+9
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  file_picker: ^12.2.0
+  permission_handler: ^13.0.2
+  device_info_plus: ^13.2.0
+  shelf: ^1.4.1
+  shelf_router: ^1.1.4
+  network_info_plus: ^8.2.1
+  qr_flutter: ^4.1.0
+  wakelock_plus: ^1.2.8
+  connectivity_plus: ^6.1.0
+  app_settings: ^9.0.0
+  flutter_foreground_task: 8.17.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  http: ^1.2.0
+  flutter_launcher_icons: ^0.14.3
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/index.html
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/icon.png"
+  min_sdk_android: 21

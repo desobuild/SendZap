@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SendZap - File Share</title>
+  <style>
+    /* Global Resets & Base Styles */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    input {
+      user-select: text;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #0B0F17;
+      color: #F8FAFC;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Explicit SVG Rule (Prevents Visual Blowout) */
+    svg {
+      display: inline-block;
+      vertical-align: middle;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+
+    /* Keyframes & Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    @keyframes fadeIn {
+      0% { opacity: 0; transform: scale(0.98); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    @keyframes ping {
+      75%, 100% { transform: scale(2); opacity: 0; }
+    }
+
+    .animate-shake { animation: shake 0.4s ease-in-out; }
+    .animate-fade-in { animation: fadeIn 0.25s ease-out; }
+    .animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    .animate-ping { animation: ping 1s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+    /* Flexbox & Grid Utilities */
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .flex-col { flex-direction: column; }
+    .flex-1 { flex: 1 1 0%; }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .shrink-0 { flex-shrink: 0; }
+    .min-w-0 { min-width: 0px; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-hidden { overflow-x: hidden; }
+
+    /* Positioning */
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .fixed { position: fixed; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0px; }
+    .top-5 { top: 1.25rem; }
+    .inset-x-0 { left: 0px; right: 0px; }
+    .-top-0\.5 { top: -0.125rem; }
+    .-right-0\.5 { right: -0.125rem; }
+    .-right-4 { right: -1rem; }
+    .-bottom-4 { bottom: -1rem; }
+    .z-30 { z-index: 30; }
+    .z-50 { z-index: 50; }
+
+    /* Spacing (Margins & Padding) */
+    .my-auto { margin-top: auto; margin-bottom: auto; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .my-2 { margin-top: 0.5rem; margin-bottom: 0.5rem; }
+    .my-6 { margin-top: 1.5rem; margin-bottom: 1.5rem; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-5 { margin-bottom: 1.25rem; }
+    .mr-2 { margin-right: 0.5rem; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+
+    .p-1\.5 { padding: 0.375rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .px-0\.5 { padding-left: 0.125rem; padding-right: 0.125rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+    .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-6 { padding-bottom: 1.5rem; }
+
+    /* Sizing */
+    .w-full { width: 100%; }
+    .max-w-xs { max-width: 20rem; }
+    .max-w-md { max-width: 28rem; }
+    .w-2 { width: 0.5rem; } .h-2 { height: 0.5rem; }
+    .w-3\.5 { width: 0.875rem; } .h-3\.5 { height: 0.875rem; }
+    .w-4 { width: 1rem; } .h-4 { height: 1rem; }
+    .w-5 { width: 1.25rem; } .h-5 { height: 1.25rem; }
+    .w-6 { width: 1.5rem; } .h-6 { height: 1.5rem; }
+    .w-8 { width: 2rem; } .h-8 { height: 2rem; }
+    .w-10 { width: 2.5rem; } .h-10 { height: 2.5rem; }
+    .w-16 { width: 4rem; } .h-16 { height: 4rem; }
+    .w-24 { width: 6rem; } .h-24 { height: 6rem; }
+    .h-14 { height: 3.5rem; }
+    .min-h-screen { min-height: 100vh; }
+
+    /* Borders & Rounding */
+    .border { border-style: solid; border-width: 1px; }
+    .border-b { border-bottom-style: solid; border-bottom-width: 1px; }
+    .border-t { border-top-style: solid; border-top-width: 1px; }
+    .border-2 { border-style: solid; border-width: 2px; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .ring-1 { box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.3); }
+
+    /* Typography */
+    .font-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .text-\[10px\] { font-size: 10px; line-height: 14px; }
+    .text-\[11px\] { font-size: 11px; line-height: 15px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-center { text-align: center; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Colors & Backgrounds */
+    .bg-\[\#0B0F17\] { background-color: #0B0F17; }
+    .bg-\[\#0B0F17\]\/90 { background-color: rgba(11, 15, 23, 0.9); }
+    .bg-slate-800 { background-color: #1E293B; }
+    .bg-slate-800\/70 { background-color: rgba(30, 41, 59, 0.7); }
+    .bg-slate-900 { background-color: #0F172A; }
+    .bg-slate-900\/60 { background-color: rgba(15, 23, 42, 0.6); }
+    .bg-slate-900\/80 { background-color: rgba(15, 23, 42, 0.8); }
+    .bg-slate-900\/95 { background-color: rgba(15, 23, 42, 0.95); }
+    .bg-indigo-500 { background-color: #6366F1; }
+    .bg-indigo-500\/10 { background-color: rgba(99, 102, 241, 0.1); }
+    .bg-indigo-600 { background-color: #4F46E5; }
+    .bg-indigo-600\/15 { background-color: rgba(79, 70, 229, 0.15); }
+    .bg-emerald-400 { background-color: #34D399; }
+    .bg-emerald-500 { background-color: #10B981; }
+    .bg-emerald-500\/10 { background-color: rgba(16, 185, 129, 0.1); }
+    .bg-amber-500\/10 { background-color: rgba(245, 158, 11, 0.1); }
+    .bg-purple-500\/10 { background-color: rgba(168, 85, 247, 0.1); }
+    .bg-sky-500\/10 { background-color: rgba(14, 165, 233, 0.1); }
+
+    .bg-gradient-to-tr { background-image: linear-gradient(to top right, rgba(79, 70, 229, 0.3), rgba(147, 51, 234, 0.1)); }
+    .bg-gradient-to-r { background-image: linear-gradient(to right, #0F172A, rgba(30, 27, 75, 0.4), #0F172A); }
+
+    .border-slate-700 { border-color: #334155; }
+    .border-slate-700\/50 { border-color: rgba(51, 65, 85, 0.5); }
+    .border-slate-700\/80 { border-color: rgba(51, 65, 85, 0.8); }
+    .border-slate-800 { border-color: #1E293B; }
+    .border-slate-800\/60 { border-color: rgba(30, 41, 59, 0.6); }
+    .border-slate-800\/80 { border-color: rgba(30, 41, 59, 0.8); }
+    .border-slate-800\/90 { border-color: rgba(30, 41, 59, 0.9); }
+    .border-indigo-500 { border-color: #6366F1; }
+    .border-indigo-500\/20 { border-color: rgba(99, 102, 241, 0.2); }
+    .border-indigo-500\/30 { border-color: rgba(99, 102, 241, 0.3); }
+    .border-emerald-500\/20 { border-color: rgba(16, 185, 129, 0.2); }
+    .border-amber-500\/20 { border-color: rgba(245, 158, 11, 0.2); }
+    .border-purple-500\/20 { border-color: rgba(168, 85, 247, 0.2); }
+    .border-sky-500\/20 { border-color: rgba(14, 165, 233, 0.2); }
+
+    .text-white { color: #FFFFFF; }
+    .text-slate-100 { color: #F8FAFC; }
+    .text-slate-200 { color: #E2E8F0; }
+    .text-slate-300 { color: #CBD5E1; }
+    .text-slate-400 { color: #94A3B8; }
+    .text-slate-500 { color: #64748B; }
+    .text-indigo-300 { color: #A5B4FC; }
+    .text-indigo-400 { color: #818CF8; }
+    .text-emerald-400 { color: #34D399; }
+    .text-amber-400 { color: #FBBF24; }
+    .text-rose-400 { color: #FB7185; }
+    .text-purple-400 { color: #C084FC; }
+    .text-sky-400 { color: #38BDF8; }
+
+    /* Interactive States & Effects */
+    .hidden { display: none !important; }
+    .opacity-0 { opacity: 0; }
+    .opacity-75 { opacity: 0.75; }
+    .opacity-100 { opacity: 1; }
+    .backdrop-blur-md { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    .blur-xl { filter: blur(24px); }
+    .pointer-events-none { pointer-events: none; }
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); }
+    .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8); }
+
+    .transform { transform: translate(var(--tw-translate-x, 0), var(--tw-translate-y, 0)); }
+    .-translate-y-16 { transform: translateY(-4rem); }
+    .translate-y-0 { transform: translateY(0); }
+    .scale-110 { transform: scale(1.1); }
+
+    .transition { transition-property: color, background-color, border-color, transform, opacity; transition-duration: 150ms; }
+    .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+    .transition-opacity { transition-property: opacity; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 200ms; }
+    .duration-150 { transition-duration: 150ms; }
+    .duration-200 { transition-duration: 200ms; }
+    .duration-300 { transition-duration: 300ms; }
+
+    /* Hover & Active Pseudo-classes */
+    button { cursor: pointer; border: none; background: none; }
+    a { text-decoration: none; }
+    .numpad-btn:hover { background-color: rgba(51, 65, 85, 0.8); }
+    .numpad-btn:active { background-color: #4F46E5; transform: scale(0.95); }
+    #btn-clear:hover, #btn-backspace:hover { background-color: rgba(30, 41, 59, 0.8); }
+    #btn-clear:active, #btn-backspace:active { transform: scale(0.95); }
+    #btn-unlock:hover { background-color: #6366F1; }
+    #btn-unlock:active { background-color: #4338CA; }
+    #btn-unlock:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    #btn-lock-session:hover { color: #FB7185; background-color: #1E293B; }
+    .download-btn:hover { background-color: #4F46E5; color: #FFFFFF; }
+    .download-btn:active { background-color: #4338CA; }
+
+    /* Batch Controls & Checkboxes */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.625rem 0.875rem;
+      margin-bottom: 0.75rem;
+      background-color: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      border-radius: 0.75rem;
+    }
+    .controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #CBD5E1;
+      cursor: pointer;
+      user-select: none;
+    }
+    /* Strip native styling and make unchecked state hollow/dark */
+    input[type="checkbox"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background-color: transparent; 
+        border: 2px solid #555; 
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease-in-out;
+        margin: 0;
+        flex-shrink: 0;
+    }
+
+    /* Checked state: Electric Blue with checkmark */
+    input[type="checkbox"]:checked {
+        background-color: #3B82F6;
+        border-color: #3B82F6;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
+        background-size: 14px;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+    #downloadSelectedBtn {
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.5rem;
+      background-color: #3B82F6;
+      color: #FFFFFF;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+    #downloadSelectedBtn:hover:not(:disabled) {
+      background-color: #2563EB;
+    }
+    #downloadSelectedBtn:active:not(:disabled) {
+      background-color: #1D4ED8;
+    }
+    #downloadSelectedBtn:disabled {
+      opacity: 0.4;
+      background-color: #334155;
+      color: #94A3B8;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+  </style>
+</head>
+<body class="bg-[#0B0F17] text-slate-100 min-h-screen flex flex-col font-sans antialiased overflow-x-hidden relative">
+
+  <!-- Status Bar / Top Brand Pill -->
+  <header class="w-full px-5 pt-4 pb-3 flex items-center justify-between border-b border-slate-800/80 bg-[#0B0F17]/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="flex items-center gap-2.5">
+      <div class="relative flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-400 ring-1 ring-indigo-500/30">
+        <!-- Wi-Fi Direct / Local Share Icon -->
+        <svg class="w-4 h-4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+          <path d="M5 13a10 10 0 0 1 14 0"></path>
+          <path d="M8.5 16.5a5 5 0 0 1 7 0"></path>
+          <path d="M2 8.82a15 15 0 0 1 20 0"></path>
+          <circle cx="12" cy="20" r="1.5" fill="currentColor"></circle>
+        </svg>
+        <span class="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        </span>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="text-sm font-semibold tracking-tight text-white">SendZap</span>
+          <span class="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">Direct</span>
+        </div>
+      </div>
+    </div>
+    
+    <div id="session-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+      <svg class="w-3.5 h-3.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+      <span>Locked</span>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="flex-1 flex flex-col w-full max-w-md mx-auto px-4 py-5 relative pb-6">
+
+    <!-- ============================================== -->
+    <!-- STATE 1: AUTH VIEW (4-Digit PIN with Numpad)   -->
+    <!-- ============================================== -->
+    <section id="auth-view" class="flex-1 flex flex-col justify-between items-center my-auto w-full animate-fade-in transition-all duration-300">
+      
+      <!-- Auth Header Info -->
+      <div class="w-full flex flex-col items-center text-center mt-2">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600/30 to-purple-600/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4 shadow-lg shadow-indigo-950/40">
+          <svg class="w-8 h-8" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            <circle cx="12" cy="16" r="1.5" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold text-white tracking-tight">Enter Access PIN</h1>
+        <p class="text-xs text-slate-400 mt-1 max-w-xs">
+          Enter the 4-digit PIN code displayed on the host screen to unlock shared files.
+        </p>
+
+        <!-- 4 PIN Dots Indicator -->
+        <div id="pin-indicator-container" class="flex items-center justify-center gap-4 my-6">
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-900 transition-all duration-200"></div>
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-900 transition-all duration-200"></div>
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-900 transition-all duration-200"></div>
+          <div class="pin-dot w-4 h-4 rounded-full border-2 border-slate-700 bg-slate-900 transition-all duration-200"></div>
+        </div>
+
+        <!-- Error Feedback Message -->
+        <div id="pin-error-msg" class="h-5 text-xs font-medium text-rose-400 opacity-0 transition-opacity duration-200 flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 shrink-0" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span>Incorrect PIN. Please try again.</span>
+        </div>
+      </div>
+
+      <!-- Mobile Custom Numpad -->
+      <div class="w-full max-w-xs grid grid-cols-3 gap-3 my-2">
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="1">1</button>
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="2">2</button>
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="3">3</button>
+        
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="4">4</button>
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="5">5</button>
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="6">6</button>
+        
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="7">7</button>
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="8">8</button>
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="9">9</button>
+        
+        <button type="button" id="btn-clear" class="h-14 rounded-2xl bg-slate-900/60 hover:bg-slate-800/60 active:scale-95 text-xs font-semibold uppercase tracking-wider text-slate-400 border border-slate-800 transition duration-150 flex items-center justify-center">Clear</button>
+        <button type="button" class="numpad-btn h-14 rounded-2xl bg-slate-800/70 hover:bg-slate-700/80 active:bg-indigo-600 active:scale-95 border border-slate-700/50 text-xl font-semibold text-white transition duration-150 flex items-center justify-center shadow-sm" data-val="0">0</button>
+        <button type="button" id="btn-backspace" class="h-14 rounded-2xl bg-slate-900/60 hover:bg-slate-800/60 active:scale-95 text-slate-300 border border-slate-800 transition duration-150 flex items-center justify-center">
+          <svg class="w-6 h-6" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.5-6.5a2 2 0 0 1 1.414-.586H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10.914a2 2 0 0 1-1.414-.586L3 12z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Action Unlock Button -->
+      <div class="w-full max-w-xs mt-4">
+        <button id="btn-unlock" type="button" class="w-full py-3.5 px-4 rounded-xl font-medium text-sm flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white shadow-lg shadow-indigo-600/25 transition duration-150 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none" disabled>
+          <svg class="w-4 h-4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 1 1 8 0m-4 8v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2z"></path>
+          </svg>
+          <span>Unlock Files</span>
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ============================================== -->
+    <!-- STATE 2: MAIN VIEW (Files Available List)      -->
+    <!-- ============================================== -->
+    <section id="main-view" class="hidden flex-col w-full animate-fade-in transition-all duration-300">
+      
+      <!-- Connected Status Banner -->
+      <div class="w-full p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950/40 to-slate-900 border border-slate-800/80 mb-5 relative overflow-hidden shadow-sm">
+        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-indigo-500/10 rounded-full blur-xl pointer-events-none"></div>
+        <div class="flex items-start justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center">
+              <svg class="w-5 h-5" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-white tracking-tight">Connected to Host</h2>
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">SendZap Direct Connection</p>
+            </div>
+          </div>
+          <button id="btn-lock-session" title="Disconnect / Lock Session" class="text-xs text-slate-400 hover:text-rose-400 p-1.5 rounded-lg hover:bg-slate-800 transition">
+            <svg class="w-5 h-5" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Meta metrics -->
+        <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-slate-800/60">
+          <div>
+            <span class="text-[11px] text-slate-400 font-medium block">Available Files</span>
+            <span id="meta-file-count" class="text-sm font-bold text-slate-200">0 items</span>
+          </div>
+          <div>
+            <span class="text-[11px] text-slate-400 font-medium block">Total Storage</span>
+            <span id="meta-total-size" class="text-sm font-bold text-indigo-400">0 B</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section Title -->
+      <div class="flex items-center justify-between mb-3 px-0.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Shared Files</h3>
+      </div>
+
+      <div class="controls">
+         <label><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll()"> Select All</label>
+         <button id="downloadSelectedBtn" onclick="downloadSelected()" disabled>Download Selected</button>
+      </div>
+
+      <!-- Dynamic File List Root -->
+      <div id="file-list-container" class="flex flex-col gap-2.5">
+        <!-- Rendered dynamically by JavaScript -->
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ============================================== -->
+  <!-- TOAST NOTIFICATION                             -->
+  <!-- ============================================== -->
+  <div id="toast" class="fixed top-5 inset-x-0 mx-auto max-w-xs z-50 transform -translate-y-16 opacity-0 transition-all duration-300 pointer-events-none px-3">
+    <div class="flex items-center gap-3 bg-slate-900/95 text-slate-100 text-xs px-4 py-3 rounded-xl border border-indigo-500/30 shadow-2xl shadow-black/80 backdrop-blur-md">
+      <div id="toast-icon" class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+        </svg>
+      </div>
+      <p id="toast-message" class="font-medium truncate">Notification</p>
+    </div>
+  </div>
+
+  <!-- ============================================== -->
+  <!-- VANILLA JAVASCRIPT LOGIC                       -->
+  <!-- ============================================== -->
+  <script>
+    const authView = document.getElementById("auth-view");
+    const mainView = document.getElementById("main-view");
+    const sessionBadge = document.getElementById("session-badge");
+    const pinDots = document.querySelectorAll(".pin-dot");
+    const pinErrorMsg = document.getElementById("pin-error-msg");
+    const btnUnlock = document.getElementById("btn-unlock");
+    const btnClear = document.getElementById("btn-clear");
+    const btnBackspace = document.getElementById("btn-backspace");
+    const numpadButtons = document.querySelectorAll(".numpad-btn");
+    const fileListContainer = document.getElementById("file-list-container");
+    const metaFileCount = document.getElementById("meta-file-count");
+    const metaTotalSize = document.getElementById("meta-total-size");
+    const btnLockSession = document.getElementById("btn-lock-session");
+    const toast = document.getElementById("toast");
+    const toastMessage = document.getElementById("toast-message");
+
+    let currentPin = "";
+    let toastTimeout = null;
+    let lastFilesHash = "";
+    let pollInterval = null;
+
+    function formatBytes(bytes) {
+      if (bytes <= 0 || isNaN(bytes)) return "0 B";
+      const units = ["B", "KB", "MB", "GB", "TB"];
+      const i = Math.floor(Math.log(bytes) / Math.log(1024));
+      const val = bytes / Math.pow(1024, i);
+      return `${val.toFixed(val >= 10 || i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    function parseSizeToBytes(size) {
+      if (typeof size === "number") return size;
+      if (typeof size === "string") {
+        const parts = size.trim().split(/\s+/);
+        if (parts.length === 2) {
+          const num = parseFloat(parts[0]);
+          const unit = parts[1].toUpperCase();
+          if (!isNaN(num)) {
+            if (unit === "KB") return num * 1024;
+            if (unit === "MB") return num * 1024 * 1024;
+            if (unit === "GB") return num * 1024 * 1024 * 1024;
+            if (unit === "TB") return num * 1024 * 1024 * 1024 * 1024;
+            if (unit === "B") return num;
+          }
+        }
+        const numOnly = parseFloat(size);
+        if (!isNaN(numOnly)) return numOnly;
+      }
+      return 0;
+    }
+
+    function formatFileSize(size) {
+      if (size === undefined || size === null) return "0 B";
+      if (typeof size === "number") return formatBytes(size);
+      return String(size);
+    }
+
+    function updatePinDisplay() {
+      pinDots.forEach((dot, index) => {
+        if (index < currentPin.length) {
+          dot.classList.remove("border-slate-700", "bg-slate-900");
+          dot.classList.add("border-indigo-500", "bg-indigo-500", "scale-110", "shadow-sm", "shadow-indigo-500/50");
+        } else {
+          dot.classList.add("border-slate-700", "bg-slate-900");
+          dot.classList.remove("border-indigo-500", "bg-indigo-500", "scale-110", "shadow-sm", "shadow-indigo-500/50");
+        }
+      });
+
+      if (currentPin.length === 4) {
+        btnUnlock.disabled = false;
+        setTimeout(verifyPin, 120);
+      } else {
+        btnUnlock.disabled = true;
+        hidePinError();
+      }
+    }
+
+    function addPinDigit(digit) {
+      if (currentPin.length < 4) {
+        currentPin += digit;
+        updatePinDisplay();
+      }
+    }
+
+    function removePinDigit() {
+      if (currentPin.length > 0) {
+        currentPin = currentPin.slice(0, -1);
+        updatePinDisplay();
+      }
+    }
+
+    function clearPin() {
+      currentPin = "";
+      updatePinDisplay();
+      hidePinError();
+    }
+
+    function showPinError() {
+      pinErrorMsg.classList.remove("opacity-0");
+      const container = document.getElementById("pin-indicator-container");
+      container.classList.add("animate-shake");
+      setTimeout(() => {
+        container.classList.remove("animate-shake");
+      }, 400);
+    }
+
+    function hidePinError() {
+      pinErrorMsg.classList.add("opacity-0");
+    }
+
+    async function verifyPin() {
+      if (currentPin.length !== 4) return;
+
+      try {
+        const response = await fetch('/api/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ pin: currentPin })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success) {
+            await unlockSuccess();
+            return;
+          }
+        }
+        
+        showPinError();
+        setTimeout(clearPin, 600);
+      } catch (e) {
+        showPinError();
+        setTimeout(clearPin, 600);
+      }
+    }
+
+    async function unlockSuccess() {
+      sessionBadge.classList.remove("bg-amber-500/10", "text-amber-400", "border-amber-500/20");
+      sessionBadge.classList.add("bg-emerald-500/10", "text-emerald-400", "border-emerald-500/20");
+      sessionBadge.innerHTML = `
+        <svg class="w-3.5 h-3.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        </svg>
+        <span>Unlocked</span>
+      `;
+
+      authView.classList.add("hidden");
+      mainView.classList.remove("hidden");
+      mainView.classList.add("flex");
+
+      lastFilesHash = "";
+      await loadFiles();
+      startPolling();
+      showToast("Connected! Files ready to download");
+    }
+
+    async function loadFiles() {
+      try {
+        const res = await fetch('/api/files');
+        if (res.ok) {
+          const files = await res.json();
+          const newHash = JSON.stringify(files);
+          if (newHash !== lastFilesHash) {
+            lastFilesHash = newHash;
+            renderFiles(files);
+          }
+        } else if (res.status === 401) {
+          lockSession();
+        }
+      } catch (e) {
+        // Silently handle network polling error
+      }
+    }
+
+    function startPolling() {
+      stopPolling();
+      pollInterval = setInterval(() => {
+        if (!mainView.classList.contains("hidden")) {
+          loadFiles();
+        }
+      }, 2000);
+    }
+
+    function stopPolling() {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+    }
+
+    function lockSession() {
+      stopPolling();
+      lastFilesHash = "";
+      currentPin = "";
+      updatePinDisplay();
+
+      sessionBadge.classList.remove("bg-emerald-500/10", "text-emerald-400", "border-emerald-500/20");
+      sessionBadge.classList.add("bg-amber-500/10", "text-amber-400", "border-amber-500/20");
+      sessionBadge.innerHTML = `
+        <svg class="w-3.5 h-3.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        <span>Locked</span>
+      `;
+
+      mainView.classList.add("hidden");
+      mainView.classList.remove("flex");
+      authView.classList.remove("hidden");
+      fileListContainer.innerHTML = "";
+      const selectAll = document.getElementById("selectAllCheckbox");
+      if (selectAll) selectAll.checked = false;
+      updateDownloadButton();
+      showToast("Session locked");
+    }
+
+    function getFileIcon(type) {
+      if (type === "video") {
+        return `
+          <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polygon points="23 7 16 12 23 17 23 7"></polygon>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+            </svg>
+          </div>
+        `;
+      }
+      if (type === "image") {
+        return `
+          <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </div>
+        `;
+      }
+      if (type === "archive") {
+        return `
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polyline points="21 8 21 21 3 21 3 8"></polyline>
+              <rect x="1" y="3" width="22" height="5"></rect>
+              <line x1="10" y1="12" x2="14" y2="12"></line>
+            </svg>
+          </div>
+        `;
+      }
+      return `
+        <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
+      `;
+    }
+
+    function renderFiles(files) {
+      fileListContainer.innerHTML = "";
+
+      if (!files || files.length === 0) {
+        fileListContainer.innerHTML = `
+          <div class="text-center py-8 text-slate-500 text-sm">
+            No files available for download
+          </div>
+        `;
+        metaFileCount.textContent = "0 items";
+        metaTotalSize.textContent = "0 B";
+        updateDownloadButton();
+        return;
+      }
+
+      let totalBytes = 0;
+
+      files.forEach((file) => {
+        const ext = (file.name || "").split('.').pop().toLowerCase();
+        let type = "document";
+        if (["jpg", "jpeg", "png", "gif", "webp", "svg"].includes(ext)) type = "image";
+        else if (["mp4", "mkv", "mov", "avi", "webm"].includes(ext)) type = "video";
+        else if (["zip", "rar", "7z", "tar", "gz"].includes(ext)) type = "archive";
+
+        totalBytes += parseSizeToBytes(file.size);
+
+        const item = document.createElement("div");
+        item.className = "flex items-center justify-between p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/90 hover:border-slate-700/80 transition-all duration-200 shadow-sm";
+        item.innerHTML = `
+          <div class="flex items-center gap-3 overflow-hidden mr-2">
+            <input type="checkbox" class="file-checkbox" value="${file.id}" onchange="updateDownloadButton()">
+            ${getFileIcon(type)}
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold text-slate-100 truncate tracking-tight" title="${file.name}">
+                ${file.name}
+              </p>
+              <div class="flex items-center gap-2 mt-0.5 text-xs text-slate-400 font-mono">
+                <span>${formatFileSize(file.size)}</span>
+              </div>
+            </div>
+          </div>
+          
+          <a 
+            href="${file.url}" 
+            download
+            class="download-btn shrink-0 py-2 px-3.5 rounded-xl bg-indigo-600/15 hover:bg-indigo-600 active:bg-indigo-700 text-indigo-300 hover:text-white border border-indigo-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all duration-150" 
+          >
+            <svg class="w-3.5 h-3.5" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            <span>Get</span>
+          </a>
+        `;
+
+        fileListContainer.appendChild(item);
+      });
+
+      metaFileCount.textContent = `${files.length} item${files.length === 1 ? '' : 's'}`;
+      metaTotalSize.textContent = formatBytes(totalBytes);
+      updateDownloadButton();
+    }
+
+    function toggleSelectAll() {
+      const selectAll = document.getElementById("selectAllCheckbox");
+      const checkboxes = document.querySelectorAll(".file-checkbox");
+      checkboxes.forEach(cb => {
+        cb.checked = selectAll ? selectAll.checked : false;
+      });
+      updateDownloadButton();
+    }
+
+    function updateDownloadButton() {
+      const selectAll = document.getElementById("selectAllCheckbox");
+      const downloadBtn = document.getElementById("downloadSelectedBtn");
+      const checkboxes = document.querySelectorAll(".file-checkbox");
+
+      let checkedCount = 0;
+      checkboxes.forEach(cb => {
+        if (cb.checked) checkedCount++;
+      });
+
+      if (downloadBtn) {
+        downloadBtn.disabled = checkedCount === 0;
+      }
+
+      if (selectAll) {
+        selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+      }
+    }
+
+    async function downloadSelected() {
+      const checkedBoxes = document.querySelectorAll(".file-checkbox:checked");
+      for (const cb of checkedBoxes) {
+        const fileId = cb.value;
+        const link = document.createElement("a");
+        link.style.display = "none";
+        link.href = `/download/${fileId}`;
+        link.setAttribute("download", "");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+    }
+
+    function showToast(message) {
+      toastMessage.textContent = message;
+      toast.classList.remove("-translate-y-16", "opacity-0");
+      toast.classList.add("translate-y-0", "opacity-100");
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove("translate-y-0", "opacity-100");
+        toast.classList.add("-translate-y-16", "opacity-0");
+      }, 3000);
+    }
+
+    numpadButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const val = btn.getAttribute("data-val");
+        addPinDigit(val);
+      });
+    });
+
+    btnBackspace.addEventListener("click", removePinDigit);
+    btnClear.addEventListener("click", clearPin);
+    btnUnlock.addEventListener("click", verifyPin);
+    btnLockSession.addEventListener("click", lockSession);
+
+    window.addEventListener("keydown", (e) => {
+      if (!authView.classList.contains("hidden")) {
+        if (/^[0-9]$/.test(e.key)) {
+          addPinDigit(e.key);
+        } else if (e.key === "Backspace") {
+          removePinDigit();
+        } else if (e.key === "Enter" && currentPin.length === 4) {
+          verifyPin();
+        } else if (e.key === "Escape") {
+          clearPin();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
